@@ -1,0 +1,14 @@
+TACTICAL STRIKE ONLINE V19.2
+
+Changes:
+- Town-Edge (the uploaded model.glb) is now the default map.
+- The old training-yard geometry is skipped when Town-Edge is selected, so the map is actually replaced rather than layered over the old map.
+- Infantry Soldier NPC model is scaled to 1.52m.
+- Uses the supplied GLB's embedded Idle, Walk and Run animation clips with Three.js AnimationMixer.
+- NPC count reduced to 4 on touch devices and 6 on desktop.
+- Renderer uses lower pixel ratio, no antialiasing, no real-time shadows, and caps presentation at 30 FPS on touch / 50 FPS on desktop.
+
+Notes:
+- The uploaded infantry-soldier.glb already contains Idle, Walk and Run; no separate animation download is required.
+- The uploaded model.glb is the Town-Edge map and is copied to public/models/maps/Town-Edge.glb.
+- Test on the deployed Render URL and target phones/PCs; actual FPS depends on hardware/browser.

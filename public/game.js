@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 
 const onlineServer = localStorage.getItem("tsoOnlineServer") || undefined;
@@ -33,7 +34,8 @@ const weaponModelFiles={"MX4":"MX4.glb","LE6920":"LE6920.glb","Colt 1911":"Colt-
 const modelCache=new Map();
 let soldierModelPromise=null, townMapPromise=null, townMapObject=null;
 function loadSoldierModel(){
-  if(!soldierModelPromise) soldierModelPromise=new Promise((resolve,reject)=>new GLTFLoader().load("/models/characters/Infantry-Soldier.glb",g=>resolve(g.scene),undefined,reject));
+  // Keep the complete GLTF result: the supplied soldier already contains Idle, Walk and Run clips.
+  if(!soldierModelPromise) soldierModelPromise=new Promise((resolve,reject)=>new GLTFLoader().load("/models/characters/Infantry-Soldier.glb",resolve,undefined,reject));
   return soldierModelPromise;
 }
 async function loadTownMap(){
@@ -41,11 +43,32 @@ async function loadTownMap(){
   if(!townMapPromise) townMapPromise=new Promise((resolve,reject)=>new GLTFLoader().load("/models/maps/Town-Edge.glb",g=>resolve(g.scene),undefined,reject));
   const model=await townMapPromise;
   const bounds=new THREE.Box3().setFromObject(model), size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
-  const maxDim=Math.max(size.x,size.y,size.z)||1;
-  model.position.sub(center);
-  model.scale.setScalar(88/maxDim);
-  model.position.y=-(bounds.min.y-center.y)*(88/maxDim)-.04;
-  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;o.frustumCulled=true;}});
+  const maxDim=Math.max(size.x,size.z)||1;
+  const mapScale=88/maxDim;
+  model.scale.setScalar(mapScale);
+  model.position.set(-center.x*mapScale,-bounds.min.y*mapScale-.04,-center.z*mapScale);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;o.frustumCulled=true; if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(m.map)m.map.anisotropy=1; m.needsUpdate=true;}}}});
+  // The town contains hundreds of static mesh pieces. Bake transforms and merge compatible
+  // pieces by material to reduce hundreds of draw calls to roughly the material count.
+  model.updateMatrixWorld(true);
+  const buckets=new Map(), oldGeometries=[];
+  model.traverse(o=>{
+    if(!o.isMesh||o.isSkinnedMesh||o.morphTargetInfluences||Array.isArray(o.material))return;
+    const source=o.geometry; if(!source)return;
+    const geometry=source.clone(); geometry.applyMatrix4(o.matrixWorld); geometry.clearGroups();
+    const attrs=Object.keys(geometry.attributes).sort().map(k=>`${k}:${geometry.attributes[k].itemSize}:${geometry.attributes[k].normalized}`).join("|");
+    const key=`${o.material.uuid}|${attrs}`;
+    if(!buckets.has(key))buckets.set(key,{material:o.material,geometries:[]});
+    buckets.get(key).geometries.push(geometry); oldGeometries.push(source);
+  });
+  const optimized=new THREE.Group();
+  for(const bucket of buckets.values()){
+    const merged=bucket.geometries.length>1?mergeGeometries(bucket.geometries,false):bucket.geometries[0];
+    if(merged){if(bucket.geometries.length>1)bucket.geometries.forEach(g=>g.dispose());merged.computeBoundingSphere();const mesh=new THREE.Mesh(merged,bucket.material);mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;optimized.add(mesh);}
+    else for(const geometry of bucket.geometries){const mesh=new THREE.Mesh(geometry,bucket.material);mesh.castShadow=false;mesh.receiveShadow=false;optimized.add(mesh);}
+  }
+  model.clear(); model.position.set(0,0,0); model.rotation.set(0,0,0); model.scale.setScalar(1); model.add(optimized);
+  oldGeometries.forEach(g=>g.dispose());
   townMapObject=model; townMapObject.visible=true; scene.add(townMapObject);
   return townMapObject;
 }
@@ -153,9 +176,10 @@ function initScene(){
   camera.position.set(0,1.7,5);
   scene.add(camera); // First-person weapon is parented to the camera; camera must be in the scene graph.
   const mobileQuality = matchMedia("(max-width: 700px), (pointer: coarse)").matches;
-  renderer = new THREE.WebGLRenderer({antialias:!mobileQuality, powerPreference:"high-performance", stencil:false});
-  // Cap internal resolution: pixel cost grows quadratically with devicePixelRatio.
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobileQuality ? 1.0 : 1.25));
+  const useTownMap = document.querySelector("#mapSelect")?.value !== "base";
+  renderer = new THREE.WebGLRenderer({antialias:false, powerPreference:"high-performance", stencil:false});
+  // Lower render resolution and disable costly MSAA; this helps phones and integrated GPUs.
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobileQuality ? 0.78 : 1.0));
   renderer.setSize(innerWidth,innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -173,9 +197,8 @@ function initScene(){
   const gctx=groundCanvas.getContext("2d"); gctx.fillStyle="#77766e"; gctx.fillRect(0,0,1024,1024);
   for(let y=0;y<1024;y+=64){for(let x=0;x<1024;x+=96){const shade=105+Math.random()*35;gctx.fillStyle=`rgb(${shade},${shade-2},${shade-8})`;gctx.fillRect(x+2,y+2,92,60);gctx.strokeStyle="rgba(35,36,34,.38)";gctx.lineWidth=3;gctx.strokeRect(x+2,y+2,92,60);}}
   for(let i=0;i<10000;i++){const x=Math.random()*1024,y=Math.random()*1024,v=100+Math.random()*100;gctx.fillStyle=`rgba(${v},${v},${v},${Math.random()*.12})`;gctx.fillRect(x,y,1+Math.random()*3,1+Math.random()*3);}
-  const groundTexture=new THREE.CanvasTexture(groundCanvas); groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping; groundTexture.repeat.set(8,8); groundTexture.colorSpace=THREE.SRGBColorSpace; groundTexture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({map:groundTexture,color:0xffffff,roughness:.88}));
-  ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+  const groundTexture=new THREE.CanvasTexture(groundCanvas); groundTexture.wrapS=groundTexture.wrapT=THREE.RepeatWrapping; groundTexture.repeat.set(8,8); groundTexture.colorSpace=THREE.SRGBColorSpace; groundTexture.anisotropy=Math.min(2,renderer.capabilities.getMaxAnisotropy());
+  if(!useTownMap){const ground = new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({map:groundTexture,color:0xffffff,roughness:.88}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);}
   // Soft cloud cards and a warmer sky give the map an outdoor atmosphere.
   const skyCanvas=document.createElement("canvas");skyCanvas.width=512;skyCanvas.height=256;const skyCtx=skyCanvas.getContext("2d");
   const skyGrad=skyCtx.createLinearGradient(0,0,0,256);skyGrad.addColorStop(0,"#4389c8");skyGrad.addColorStop(1,"#c5d9e3");skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,512,256);
@@ -184,9 +207,10 @@ function initScene(){
   const cloudGrad=cc.createRadialGradient(128,64,8,128,64,110);cloudGrad.addColorStop(0,"rgba(255,255,255,.78)");cloudGrad.addColorStop(.55,"rgba(255,255,255,.42)");cloudGrad.addColorStop(1,"rgba(255,255,255,0)");cc.fillStyle=cloudGrad;cc.fillRect(0,0,256,128);
   const cloudTex=new THREE.CanvasTexture(cloudCanvas);
   for(let i=0;i<18;i++){const cloud=new THREE.Mesh(new THREE.PlaneGeometry(15+Math.random()*18,5+Math.random()*5),new THREE.MeshBasicMaterial({map:cloudTex,transparent:true,depthWrite:false,opacity:.7}));cloud.position.set((Math.random()-.5)*180,24+Math.random()*22,-70+Math.random()*130);scene.add(cloud);}
-  const grid = new THREE.GridHelper(100,50,0x647565,0x647565); grid.position.y=.012; grid.material.transparent=true; grid.material.opacity=.035; scene.add(grid);
-  if(document.querySelector("#mapSelect")?.value==="town") loadTownMap().catch(err=>{console.error("Kasaba haritası yüklenemedi:",err);connection.textContent="Kasaba haritası yüklenemedi; eğitim üssü kullanılıyor.";});
-  // Concrete perimeter and brick/concrete cover walls with visible courses and collision.
+  if(!useTownMap){const grid = new THREE.GridHelper(100,50,0x647565,0x647565); grid.position.y=.012; grid.material.transparent=true; grid.material.opacity=.035; scene.add(grid);}
+  if(useTownMap) loadTownMap().catch(err=>{console.error("Kasaba haritası yüklenemedi:",err);connection.textContent="Kasaba haritası yüklenemedi; eğitim üssü kullanılıyor.";});
+  // The selected Town-Edge GLB replaces the old training-yard geometry completely.
+  if(!useTownMap){
   const wallMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:.96});
   const brickMat=new THREE.MeshStandardMaterial({color:0x8b7767,roughness:1});
   function wall(x,z,w,h,d,mat=wallMat){
@@ -323,10 +347,11 @@ function initScene(){
     haze.rotation.x=-Math.PI/2;haze.position.set((Math.random()-.5)*70,.08,(Math.random()-.5)*70);scene.add(haze);
   }
 
+  } // End of fallback training-yard map.
   localPlayer = makeSoldier(0x263c49); scene.add(localPlayer);
   createViewWeapon();
   loadLoadout();
-  spawnNPCs(8);
+  spawnNPCs(isTouch?4:6);
   if(gameMode==="bomb") createBombProp();
   grenades=3;updateWeaponHud();
   addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
@@ -399,6 +424,7 @@ function collidesAt(x,z){
   }
   return false;
 }
+let lastRenderAt=0;
 function animate(){
   requestAnimationFrame(animate);
   if(playing){
@@ -423,7 +449,8 @@ function animate(){
     updateBombObjective();
     const now=performance.now(); if(now-lastSent>50){socket.emit("move",{x:localPlayer.position.x,z:localPlayer.position.z,rot:yaw});lastSent=now;}
   }
-  renderer.render(scene,camera);
+  const renderNow=performance.now(), renderInterval=isTouch?1000/30:1000/50;
+  if(renderNow-lastRenderAt>=renderInterval){renderer.render(scene,camera);lastRenderAt=renderNow;}
 }
 function startGame(){
   if(!scene) initScene();
@@ -876,15 +903,26 @@ function spawnNPCs(count){
     const bot={mesh,hp:100,phase:Math.random()*6,fireAt:performance.now()+1200+Math.random()*1800,thinkAt:0,strafe:Math.random()<.5?-1:1,patrolX:mesh.position.x,patrolZ:mesh.position.z};
     npcs.push(bot);
     // Replace the placeholder NPC with the supplied rigged infantry model when it loads.
-    loadSoldierModel().then(source=>{
+    loadSoldierModel().then(gltf=>{
       if(!npcs.includes(bot)||!scene)return;
-      const imported=cloneSkeleton(source);
+      const imported=cloneSkeleton(gltf.scene);
       const box=new THREE.Box3().setFromObject(imported), size=box.getSize(new THREE.Vector3());
-      const scale=1.72/(size.y||1); imported.scale.setScalar(scale);
+      // Keep NPCs at a believable human height instead of the oversized imported scale.
+      const scale=1.52/(size.y||1); imported.scale.setScalar(scale);
       const scaledBox=new THREE.Box3().setFromObject(imported); imported.position.y-=scaledBox.min.y;
       imported.position.x=bot.mesh.position.x; imported.position.z=bot.mesh.position.z;
       imported.rotation.y=Math.PI;
-      imported.userData.isNPC=true; scene.remove(bot.mesh); scene.add(imported); bot.mesh=imported;
+      imported.userData.isNPC=true;
+      bot.mixer=new THREE.AnimationMixer(imported);
+      const walkClip=gltf.animations.find(a=>/walk/i.test(a.name));
+      const runClip=gltf.animations.find(a=>/run/i.test(a.name));
+      const idleClip=gltf.animations.find(a=>/idle/i.test(a.name));
+      bot.walkAction=walkClip?bot.mixer.clipAction(walkClip):null;
+      bot.runAction=runClip?bot.mixer.clipAction(runClip):null;
+      bot.idleAction=idleClip?bot.mixer.clipAction(idleClip):null;
+      bot.activeAction=bot.idleAction;
+      bot.activeAction?.play();
+      scene.remove(bot.mesh); scene.add(imported); bot.mesh=imported;
     }).catch(err=>console.warn("Asker modeli yüklenemedi, yerel NPC modeli kullanılacak:",err));
   }
 }
@@ -905,8 +943,15 @@ function npcTracer(from,to){
 }
 function updateNPCs(){
   const now=performance.now();
+  const dt=Math.min(.05,Math.max(.001,(now-(updateNPCs.lastTime||now))/1000)); updateNPCs.lastTime=now;
   for(const bot of npcs){
     if(bot.hp<=0)continue;
+    bot.mixer?.update(dt);
+    const setMotion=(moving)=>{
+      const next=moving?(bot.runAction||bot.walkAction):(bot.idleAction||bot.walkAction);
+      if(!next||next===bot.activeAction)return;
+      next.reset().fadeIn(.18).play(); bot.activeAction?.fadeOut(.18); bot.activeAction=next;
+    };
     const dx=localPlayer.position.x-bot.mesh.position.x,dz=localPlayer.position.z-bot.mesh.position.z;
     const dist=Math.hypot(dx,dz),visible=npcCanSeePlayer(bot,dx,dz,dist);
     if(dist<22){
@@ -920,6 +965,7 @@ function updateNPCs(){
       const nx=bot.mesh.position.x+vx,nz=bot.mesh.position.z+vz;
       if(!collidesAt(nx,bot.mesh.position.z))bot.mesh.position.x=nx;
       if(!collidesAt(bot.mesh.position.x,nz))bot.mesh.position.z=nz;
+      setMotion(Math.abs(vx)+Math.abs(vz)>.008);
       bot.phase+=.018;
       if(visible&&now>bot.fireAt){
         bot.fireAt=now+(dist<10?1150:1650)+Math.random()*850;
@@ -934,6 +980,7 @@ function updateNPCs(){
       const pdx=tx-bot.mesh.position.x,pdz=tz-bot.mesh.position.z,pd=Math.hypot(pdx,pdz)||1;
       bot.mesh.position.x+=pdx/pd*.012;bot.mesh.position.z+=pdz/pd*.012;
       bot.mesh.rotation.y=Math.atan2(pdx,pdz);
+      setMotion(pd>.15);
     }
   }
   const hudText=document.querySelector("#objectiveHud");
