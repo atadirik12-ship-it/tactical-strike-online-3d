@@ -24,3 +24,7 @@ Yalnızca macOS üzerinde Xcode gerekir. `npm install`, ardından `npm run ios` 
 - Offline mod NPC'leri yerel çalıştırır; çevrimiçi oyuncu bağlantısı için ayrıca internette erişilebilir sunucu gerekir.
 - Mobil uygulamaların gerçek APK/IPA çıktısı bu ZIP'in içinde hazır değildir; Android SDK/Xcode bulunan ilgili işletim sisteminde derlenmelidir. iOS için macOS + Xcode zorunludur.
 - Bu ortamda uygulama cihaz üzerinde çalıştırılarak test edilmedi.
+
+
+## V19.1 model update
+See `V19.1-MODEL-AND-WEAPON-FIX.txt` for the added GLB weapons, rigged NPC soldier, optional town map, weapon-pack keyboard controls, and missing-material fallback.

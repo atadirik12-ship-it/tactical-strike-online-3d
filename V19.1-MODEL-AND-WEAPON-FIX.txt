@@ -1,0 +1,24 @@
+TACTICAL STRIKE ONLINE V19.1 – MODEL / WEAPON PACK UPDATE
+
+ADDED ASSETS
+- Weapons: Side-by-Side Shotgun, Derringer, Sniper Rifle, Rocket Launcher
+- Character: Infantry Soldier (rigged GLB), used as the NPC model with a procedural fallback
+- Map: Town Edge GLB, selectable from the main menu as KASABA · 3D MODEL
+
+WEAPON PACKS
+- F1: Taarruz
+- F2: SMG
+- F3: Keskin Nişancı
+- F4: Pompalı
+- F5: Tabanca
+- F6: Ağır
+- While the Gunsmith is open, keys 1–5 select the first five visible weapons in the active pack.
+- During gameplay, 1–0 select ten quick weapons: AK-47, M4A1, AWP, Pump Shotgun, Desert Eagle, MP5, Minigun, SCAR-H, Sniper Rifle, Rocket Launcher.
+
+WHITE WEAPON FIX
+GLB meshes with missing materials or the GLTFLoader default white placeholder now receive a dark metal/polymer fallback material. Authored materials and embedded textures are retained.
+
+NOTES
+- The town map is a large 7.5 MB GLB with 459 mesh primitives. It is optional; choose it from the map selector. It is visually loaded over the existing training-base scene; collision geometry still belongs to the existing training-base layout, so this map option is currently a visual integration rather than a fully rebuilt collision map.
+- The new rocket launcher currently uses the game's existing weapon firing/damage flow; a dedicated rocket projectile and explosion behavior is not included in this update.
+- Test the updated ZIP locally and then commit the changed files to GitHub for Render deployment.

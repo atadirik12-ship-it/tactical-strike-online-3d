@@ -105,3 +105,11 @@
   #gunsmith .weapon-select { grid-template-columns:repeat(3,minmax(0,1fr)) !important; max-height:34vh !important; }
   #gunsmith .weapon-select button { font-size:10px; min-height:42px; }
 }
+
+/* V19.1 weapon pack tabs and keyboard selection */
+.weapon-pack-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0 4px}
+.weapon-pack-tabs button{min-width:0;padding:9px 4px;background:#12232b;border:1px solid #3c535d;color:#b8c7cc;font-size:10px;font-weight:800;letter-spacing:.35px;cursor:pointer}
+.weapon-pack-tabs button.active{background:#c18b31;border-color:#e8b54f;color:#101719}
+.pack-hint{margin:5px 0 8px!important;color:#d6b56f!important;font-size:10px!important;letter-spacing:.35px}
+#gunsmith .weapon-select button[hidden],#gunsmith .weapon-select .weapon-pack-label[hidden]{display:none!important}
+@media(max-width:650px){.weapon-pack-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.weapon-pack-tabs button{font-size:9px;padding:8px 2px}.pack-hint{font-size:9px!important}}

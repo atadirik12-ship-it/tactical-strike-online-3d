@@ -46,12 +46,13 @@
       <p>Yeni 3D oyun altyapısına hoş geldin.</p>
       <label>Oyuncu adı<input id="playerName" maxlength="16" placeholder="Operative"></label>
       <label>Oyun modu<select id="modeSelect"><option value="tdm">SERBEST ÇATIŞMA (NPC)</option><option value="bomb">BOMBA GÖREVİ</option></select></label>
+      <label>Harita<select id="mapSelect"><option value="base">EĞİTİM ÜSSÜ</option><option value="town">KASABA · 3D MODEL</option></select></label>
       <button id="playBtn" class="primary">OYUNA KATIL</button>
       <button id="aiAssistantBtn" type="button">🤖 AI TAKTİK ASİSTANI</button>
       <button id="gunsmithBtn">SİLAH ATÖLYESİ</button>
       <div id="connection">Sunucuya bağlanılıyor...</div>
     </div>
-    <div class="controls-hint">PC: WASD hareket · Fare: bakış · ESC: fareyi bırak</div>
+    <div class="controls-hint">PC: WASD hareket · Fare: bakış · 1–0: hızlı silah · ESC: fareyi bırak</div>
   </section>
   <section id="gunsmith" class="screen hidden">
     <button id="backBtn" class="back">← GERİ</button>
@@ -60,6 +61,10 @@
       <h1>SİLAH ATÖLYESİ</h1>
       <p>Silahı fareyle sürükleyerek incele. Model 360° döner.</p>
       <div class="weapon-stage"><div id="weaponPreview"></div><div class="stage-label">3D WEAPON PREVIEW</div></div>
+      <div class="weapon-pack-tabs" role="group" aria-label="Silah paketleri">
+        <button type="button" data-pack-tab="assault" class="active">TAARRUZ</button><button type="button" data-pack-tab="smg">SMG</button><button type="button" data-pack-tab="sniper">KESKİN NİŞANCI</button><button type="button" data-pack-tab="shotgun">POMPALI</button><button type="button" data-pack-tab="pistol">TABANCA</button><button type="button" data-pack-tab="heavy">AĞIR</button>
+      </div>
+      <p class="pack-hint">Paket: F1–F6 · Seçim: 1–5 · Oyunda hızlı silah: 1–0</p>
       <div class="weapon-select">
         <button data-weapon="AK-47" class="selected">AK-47</button>
         <button data-weapon="M4A1">M4A1</button>
@@ -93,6 +98,10 @@
         <button data-weapon="SPAS-12">SPAS-12</button>
         <button data-weapon="USP">USP</button>
         <button data-weapon="Skorpion">SKORPION</button>
+        <button data-weapon="Side-by-Side Shotgun">SIDE-BY-SIDE</button>
+        <button data-weapon="Derringer">DERRINGER</button>
+        <button data-weapon="Sniper Rifle">SNIPER RIFLE</button>
+        <button data-weapon="Rocket Launcher">ROCKET LAUNCHER</button>
       </div>
       <div class="attachments">
         <label><input type="checkbox" data-attachment="Red Dot"> Red Dot</label>
@@ -111,7 +120,7 @@
     <div class="crosshair">+</div>
     <div id="modeHud" class="mode-hud">TAKIM ÇATIŞMASI</div>
     <div id="objectiveHud" class="objective-hud">NPC hedeflerini etkisiz hale getir</div>
-    <div id="weaponHud" class="weapon-hud"><span id="weaponName">AK-47</span><b id="ammoCount">30 / 90</b><small id="grenadeCount">💣 3</small><small id="weaponHint">SOL TIK: ATEŞ · R: ŞARJÖR · G: BOMBA</small></div>
+    <div id="weaponHud" class="weapon-hud"><span id="weaponName">AK-47</span><b id="ammoCount">30 / 90</b><small id="grenadeCount">💣 3</small><small id="weaponHint">SOL TIK: ATEŞ · R: ŞARJÖR · G: BOMBA · 1–0: SİLAH</small></div>
     <div class="hud-bottom">WASD: Hareket · Sol tık: Ateş · R: Şarjör · 1-8: Silah · G: El bombası <span>ESC: Fareyi bırak</span></div>
   </div>
   <div id="mobileControls" class="hidden">
