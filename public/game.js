@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { clone as cloneSkeleton } from "three/addons/utils/SkeletonUtils.js";
 
 const onlineServer = localStorage.getItem("tsoOnlineServer") || undefined;
 const socket = window.io(onlineServer, { autoConnect: false, transports: ["websocket", "polling"] });
@@ -26,22 +27,46 @@ window.tsoCurrentWeapon = currentWeapon;
 let fireHeld=false, fireTimer=null;
 let goldFinish=false, attachments=[], accountProfile=null;
 const weaponStats={"AK-47":{mag:30,reserve:90,rate:115,damage:34},"M4A1":{mag:30,reserve:120,rate:85,damage:25},"AWP":{mag:5,reserve:25,rate:900,damage:100},"Minigun":{mag:120,reserve:360,rate:65,damage:13},"Pump Shotgun":{mag:8,reserve:48,rate:750,damage:80},"MP5":{mag:30,reserve:150,rate:72,damage:21},"Desert Eagle":{mag:7,reserve:42,rate:360,damage:62},"SCAR-H":{mag:20,reserve:100,rate:135,damage:42},
-  "MX4":{mag:30,reserve:150,rate:75,damage:23},"LE6920":{mag:30,reserve:120,rate:95,damage:29},"Colt 1911":{mag:7,reserve:42,rate:330,damage:48},"Model 629":{mag:6,reserve:36,rate:480,damage:75},"SVD":{mag:10,reserve:50,rate:520,damage:78},"Galil SR":{mag:30,reserve:120,rate:105,damage:31},"Glock 27":{mag:9,reserve:54,rate:260,damage:34},"HK53":{mag:30,reserve:120,rate:80,damage:27},"G36C":{mag:30,reserve:120,rate:90,damage:28},"MP7":{mag:40,reserve:160,rate:55,damage:19},"PSG-1":{mag:5,reserve:30,rate:700,damage:95},"M14":{mag:20,reserve:100,rate:180,damage:48},"Mini Uzi":{mag:32,reserve:160,rate:58,damage:18},"MP5A4":{mag:30,reserve:150,rate:75,damage:22},"MP5SD6":{mag:30,reserve:150,rate:78,damage:21},"QBB-95":{mag:75,reserve:225,rate:85,damage:25},"QBZ97B":{mag:30,reserve:120,rate:90,damage:28},"R870":{mag:8,reserve:48,rate:650,damage:78},"Model 7":{mag:5,reserve:25,rate:850,damage:100},"P226":{mag:15,reserve:90,rate:250,damage:32},"SPAS-12":{mag:8,reserve:48,rate:580,damage:82},"USP":{mag:12,reserve:72,rate:280,damage:35},"Skorpion":{mag:20,reserve:120,rate:62,damage:20}};
-const weaponModelFiles={"MX4":"MX4.glb","LE6920":"LE6920.glb","Colt 1911":"Colt-1911.glb","Model 629":"Model-629.glb","SVD":"SVDs.glb","Galil SR":"Galil-SR.glb","Glock 27":"Glock-27.glb","HK53":"HK53.glb","G36C":"G36C.glb","MP7":"MP7.glb","PSG-1":"PSG-1.glb","M14":"M14.glb","Mini Uzi":"Mini-Uzi.glb","MP5A4":"MP5A4.glb","MP5SD6":"MP5SD6.glb","QBB-95":"QBB-95.glb","QBZ97B":"QBZ97B.glb","R870":"R870.glb","Model 7":"Model-7.glb","P226":"P226.glb","SPAS-12":"SPAS-12.glb","USP":"USP.glb","Skorpion":"Skorpion.glb","SCAR-H":"Scar-H.glb"};
+  "MX4":{mag:30,reserve:150,rate:75,damage:23},"LE6920":{mag:30,reserve:120,rate:95,damage:29},"Colt 1911":{mag:7,reserve:42,rate:330,damage:48},"Model 629":{mag:6,reserve:36,rate:480,damage:75},"SVD":{mag:10,reserve:50,rate:520,damage:78},"Galil SR":{mag:30,reserve:120,rate:105,damage:31},"Glock 27":{mag:9,reserve:54,rate:260,damage:34},"HK53":{mag:30,reserve:120,rate:80,damage:27},"G36C":{mag:30,reserve:120,rate:90,damage:28},"MP7":{mag:40,reserve:160,rate:55,damage:19},"PSG-1":{mag:5,reserve:30,rate:700,damage:95},"M14":{mag:20,reserve:100,rate:180,damage:48},"Mini Uzi":{mag:32,reserve:160,rate:58,damage:18},"MP5A4":{mag:30,reserve:150,rate:75,damage:22},"MP5SD6":{mag:30,reserve:150,rate:78,damage:21},"QBB-95":{mag:75,reserve:225,rate:85,damage:25},"QBZ97B":{mag:30,reserve:120,rate:90,damage:28},"R870":{mag:8,reserve:48,rate:650,damage:78},"Model 7":{mag:5,reserve:25,rate:850,damage:100},"P226":{mag:15,reserve:90,rate:250,damage:32},"SPAS-12":{mag:8,reserve:48,rate:580,damage:82},"USP":{mag:12,reserve:72,rate:280,damage:35},"Skorpion":{mag:20,reserve:120,rate:62,damage:20},
+  "Side-by-Side Shotgun":{mag:2,reserve:32,rate:720,damage:92},"Derringer":{mag:2,reserve:30,rate:420,damage:68},"Sniper Rifle":{mag:5,reserve:25,rate:880,damage:100},"Rocket Launcher":{mag:1,reserve:8,rate:1200,damage:100}};
+const weaponModelFiles={"MX4":"MX4.glb","LE6920":"LE6920.glb","Colt 1911":"Colt-1911.glb","Model 629":"Model-629.glb","SVD":"SVDs.glb","Galil SR":"Galil-SR.glb","Glock 27":"Glock-27.glb","HK53":"HK53.glb","G36C":"G36C.glb","MP7":"MP7.glb","PSG-1":"PSG-1.glb","M14":"M14.glb","Mini Uzi":"Mini-Uzi.glb","MP5A4":"MP5A4.glb","MP5SD6":"MP5SD6.glb","QBB-95":"QBB-95.glb","QBZ97B":"QBZ97B.glb","R870":"R870.glb","Model 7":"Model-7.glb","P226":"P226.glb","SPAS-12":"SPAS-12.glb","USP":"USP.glb","Skorpion":"Skorpion.glb","SCAR-H":"Scar-H.glb","Side-by-Side Shotgun":"Side-by-Side-Shotgun.glb","Derringer":"Derringer.glb","Sniper Rifle":"Sniper-Rifle.glb","Rocket Launcher":"Rocket-Launcher.glb"};
 const modelCache=new Map();
+let soldierModelPromise=null, townMapPromise=null, townMapObject=null;
+function loadSoldierModel(){
+  if(!soldierModelPromise) soldierModelPromise=new Promise((resolve,reject)=>new GLTFLoader().load("/models/characters/Infantry-Soldier.glb",g=>resolve(g.scene),undefined,reject));
+  return soldierModelPromise;
+}
+async function loadTownMap(){
+  if(townMapObject){townMapObject.visible=true;return townMapObject;}
+  if(!townMapPromise) townMapPromise=new Promise((resolve,reject)=>new GLTFLoader().load("/models/maps/Town-Edge.glb",g=>resolve(g.scene),undefined,reject));
+  const model=await townMapPromise;
+  const bounds=new THREE.Box3().setFromObject(model), size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
+  const maxDim=Math.max(size.x,size.y,size.z)||1;
+  model.position.sub(center);
+  model.scale.setScalar(88/maxDim);
+  model.position.y=-(bounds.min.y-center.y)*(88/maxDim)-.04;
+  model.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;o.frustumCulled=true;}});
+  townMapObject=model; townMapObject.visible=true; scene.add(townMapObject);
+  return townMapObject;
+}
 function loadWeaponModel(name){
   if(modelCache.has(name))return modelCache.get(name);
   const promise=new Promise((resolve,reject)=>{
     if(weaponModelFiles[name])new GLTFLoader().load(`/models/weapons/${weaponModelFiles[name]}`,g=>{
-      // Supplied weapon GLBs have geometry but no material/texture definitions.
-      const palette=[0x343b38,0x252c2d,0x4a5049,0x554333,0x68706a];
+      // Fix GLBs whose primitives have no material (GLTFLoader otherwise renders them white).
+      // Keep authored materials and textures; replace only missing/default white placeholders.
+      const palette=[0x303a3d,0x252c2f,0x46504b,0x514332,0x68716b,0x343b45];
       let meshIndex=0;
       g.scene.traverse(o=>{
         if(!o.isMesh) return;
         o.castShadow=false; o.receiveShadow=false;
-        if(!o.material || (Array.isArray(o.material) && o.material.length===0)){
-          o.material=new THREE.MeshStandardMaterial({color:palette[meshIndex++ % palette.length],metalness:.48,roughness:.62});
-        }
+        const fixMaterial=(mat)=>{
+          const missing=!mat;
+          const whitePlaceholder=!!mat && !mat.map && (!mat.name || /default.?material/i.test(mat.name)) && mat.color && mat.color.r>.97 && mat.color.g>.97 && mat.color.b>.97;
+          if(missing || whitePlaceholder) return new THREE.MeshStandardMaterial({color:palette[meshIndex++ % palette.length],metalness:.52,roughness:.58});
+          return mat;
+        };
+        o.material=Array.isArray(o.material)?(o.material.length?o.material.map(fixMaterial):fixMaterial(null)):fixMaterial(o.material);
       });
       resolve(g.scene);
     },undefined,reject);
@@ -160,6 +185,7 @@ function initScene(){
   const cloudTex=new THREE.CanvasTexture(cloudCanvas);
   for(let i=0;i<18;i++){const cloud=new THREE.Mesh(new THREE.PlaneGeometry(15+Math.random()*18,5+Math.random()*5),new THREE.MeshBasicMaterial({map:cloudTex,transparent:true,depthWrite:false,opacity:.7}));cloud.position.set((Math.random()-.5)*180,24+Math.random()*22,-70+Math.random()*130);scene.add(cloud);}
   const grid = new THREE.GridHelper(100,50,0x647565,0x647565); grid.position.y=.012; grid.material.transparent=true; grid.material.opacity=.035; scene.add(grid);
+  if(document.querySelector("#mapSelect")?.value==="town") loadTownMap().catch(err=>{console.error("Kasaba haritası yüklenemedi:",err);connection.textContent="Kasaba haritası yüklenemedi; eğitim üssü kullanılıyor.";});
   // Concrete perimeter and brick/concrete cover walls with visible courses and collision.
   const wallMat=new THREE.MeshStandardMaterial({color:0x777b78,roughness:.96});
   const brickMat=new THREE.MeshStandardMaterial({color:0x8b7767,roughness:1});
@@ -423,14 +449,14 @@ document.addEventListener("keydown",e=>{
   if(k==="e"&&playing) useObjective();
   if(["w","a","s","d"].includes(k))keys.add(k);
   if(k==="r") reloadWeapon();
-  if(k==="1") switchWeapon("AK-47");
-  if(k==="2") switchWeapon("M4A1");
-  if(k==="3") switchWeapon("AWP");
-  if(k==="4") switchWeapon("Minigun");
-  if(k==="5") switchWeapon("Pump Shotgun");
-  if(k==="6") switchWeapon("MP5");
-  if(k==="7") switchWeapon("Desert Eagle");
-  if(k==="8") switchWeapon("SCAR-H");
+  const packOrder=["assault","smg","sniper","shotgun","pistol","heavy"];
+  if(/^f[1-6]$/.test(k) && !playing){e.preventDefault();setWeaponPack(packOrder[Number(k.slice(1))-1]);}
+  else if(/^[1-5]$/.test(k) && gunsmith && !gunsmith.classList.contains("hidden")){selectVisiblePackWeapon(Number(k)-1);}
+  else if(/^[1-9]$/.test(k)||k==="0"){
+    const quickSlots=["AK-47","M4A1","AWP","Pump Shotgun","Desert Eagle","MP5","Minigun","SCAR-H","Sniper Rifle","Rocket Launcher"];
+    const slot=k==="0"?9:Number(k)-1;
+    if(playing) switchWeapon(quickSlots[slot]);
+  }
   if(k==="g") throwGrenade();
 });
 document.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
@@ -598,10 +624,29 @@ function makePreviewWeapon(type){
     }).catch(err=>console.warn("Atölye önizleme modeli yüklenemedi:",type,err));
   }
 }
+const weaponPacks={
+  assault:["AK-47","M4A1","SCAR-H","MX4","LE6920","Galil SR","HK53","G36C","M14","QBZ97B"],
+  smg:["MP5","Mini Uzi","MP5A4","MP5SD6","MP7","Skorpion"],
+  sniper:["AWP","SVD","PSG-1","Model 7","Sniper Rifle"],
+  shotgun:["Pump Shotgun","R870","SPAS-12","Side-by-Side Shotgun"],
+  pistol:["Desert Eagle","Colt 1911","Model 629","Glock 27","P226","USP","Derringer"],
+  heavy:["Minigun","QBB-95","Rocket Launcher"]
+};
+let activeWeaponPack="assault";
+function setWeaponPack(pack){
+  if(!weaponPacks[pack])return; activeWeaponPack=pack;
+  document.querySelectorAll("[data-pack-tab]").forEach(tab=>tab.classList.toggle("active",tab.dataset.packTab===pack));
+  document.querySelectorAll(".weapon-select [data-weapon]").forEach(button=>{button.hidden=!weaponPacks[pack].includes(button.dataset.weapon);});
+  document.querySelectorAll(".weapon-select .weapon-pack-label").forEach(label=>label.hidden=true);
+}
+function selectVisiblePackWeapon(index){const buttons=[...document.querySelectorAll(".weapon-select [data-weapon]")].filter(b=>!b.hidden);buttons[index]?.click();}
+document.querySelectorAll("[data-pack-tab]").forEach(tab=>tab.addEventListener("click",()=>setWeaponPack(tab.dataset.packTab)));
+setWeaponPack("assault");
 document.querySelectorAll(".weapon-select button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".weapon-select button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected");currentWeapon=b.dataset.weapon;window.tsoCurrentWeapon=currentWeapon;
   const goldBox=document.querySelector("#goldFinish");goldBox.disabled=currentWeapon!=="AK-47" || !accountProfile?.goldenAK47;
   makePreviewWeapon(b.dataset.weapon);
+  if(playing) switchWeapon(b.dataset.weapon);
 }));
 document.querySelectorAll("[data-attachment]").forEach(c=>c.addEventListener("change",()=>makePreviewWeapon(document.querySelector(".weapon-select .selected").dataset.weapon)));
 document.querySelector("#goldFinish").addEventListener("change",e=>{goldFinish=e.target.checked && !!accountProfile?.goldenAK47;localStorage.setItem("goldFinish",goldFinish?"1":"0");makePreviewWeapon(document.querySelector(".weapon-select .selected").dataset.weapon);});
@@ -618,6 +663,7 @@ async function loadLoadout(){
   if(accountProfile?.starterPack) attachments=[...new Set([...attachments,...(accountProfile.attachments||[])])];
   goldFinish=!!saved.goldFinish && !!accountProfile?.goldenAK47;
   document.querySelectorAll(".weapon-select button").forEach(b=>b.classList.toggle("selected",b.dataset.weapon===currentWeapon));
+  const selectedPack=Object.keys(weaponPacks).find(pack=>weaponPacks[pack].includes(currentWeapon))||"assault";setWeaponPack(selectedPack);
   document.querySelectorAll("[data-attachment]").forEach(c=>c.checked=attachments.includes(c.dataset.attachment));
   const goldBox=document.querySelector("#goldFinish"); goldBox.checked=goldFinish; goldBox.disabled=!accountProfile?.goldenAK47;
   ammo=weaponStats[currentWeapon].mag; reserveAmmo=weaponStats[currentWeapon].reserve;
@@ -827,7 +873,19 @@ function spawnNPCs(count){
     const mesh=makeSoldier(i%2?0x8c4436:0x526b45);
     mesh.position.set(-28+(i%4)*17,0,-30+Math.floor(i/4)*38);
     mesh.userData.isNPC=true;scene.add(mesh);
-    npcs.push({mesh,hp:100,phase:Math.random()*6,fireAt:performance.now()+1200+Math.random()*1800,thinkAt:0,strafe:Math.random()<.5?-1:1,patrolX:mesh.position.x,patrolZ:mesh.position.z});
+    const bot={mesh,hp:100,phase:Math.random()*6,fireAt:performance.now()+1200+Math.random()*1800,thinkAt:0,strafe:Math.random()<.5?-1:1,patrolX:mesh.position.x,patrolZ:mesh.position.z};
+    npcs.push(bot);
+    // Replace the placeholder NPC with the supplied rigged infantry model when it loads.
+    loadSoldierModel().then(source=>{
+      if(!npcs.includes(bot)||!scene)return;
+      const imported=cloneSkeleton(source);
+      const box=new THREE.Box3().setFromObject(imported), size=box.getSize(new THREE.Vector3());
+      const scale=1.72/(size.y||1); imported.scale.setScalar(scale);
+      const scaledBox=new THREE.Box3().setFromObject(imported); imported.position.y-=scaledBox.min.y;
+      imported.position.x=bot.mesh.position.x; imported.position.z=bot.mesh.position.z;
+      imported.rotation.y=Math.PI;
+      imported.userData.isNPC=true; scene.remove(bot.mesh); scene.add(imported); bot.mesh=imported;
+    }).catch(err=>console.warn("Asker modeli yüklenemedi, yerel NPC modeli kullanılacak:",err));
   }
 }
 function npcCanSeePlayer(bot,dx,dz,dist){

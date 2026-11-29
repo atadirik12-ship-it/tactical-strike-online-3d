@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 const require = createRequire(import.meta.url);
 const socketEntry = require.resolve("socket.io-client");
-const socketRoot = path.resolve(path.dirname(socketEntry), "../../..");
+// socketEntry resolves to socket.io-client/build/cjs/index.js; go up to the package root.
+const socketRoot = path.resolve(path.dirname(socketEntry), "../..");
 const socketClient = path.join(socketRoot, "dist/socket.io.min.js");
 const threeEntry = require.resolve("three");
 const threeRoot = path.dirname(path.dirname(threeEntry));
