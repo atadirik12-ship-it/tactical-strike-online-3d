@@ -1,0 +1,103 @@
+{
+  "name": "tactical-strike-online-universal",
+  "version": "19.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tactical Strike Online V19 Universal Edition",
+  "main": "electron-main.cjs",
+  "scripts": {
+    "start": "node server.js",
+    "desktop": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder",
+    "prepare:mobile": "node scripts/prepare-mobile.mjs",
+    "mobile:sync": "npm run prepare:mobile && npx cap sync",
+    "android": "npm run mobile:sync && npx cap open android",
+    "ios": "npm run mobile:sync && npx cap open ios",
+    "build:win": "electron-builder --win",
+    "build:linux": "electron-builder --linux",
+    "build:mac": "electron-builder --mac",
+    "prestart": "npm run prepare:mobile",
+    "predesktop": "npm run prepare:mobile",
+    "prepack": "npm run prepare:mobile",
+    "predist": "npm run prepare:mobile",
+    "prebuild:win": "npm run prepare:mobile",
+    "prebuild:linux": "npm run prepare:mobile",
+    "prebuild:mac": "npm run prepare:mobile"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "nodemailer": "^6.10.1",
+    "socket.io": "^4.8.1",
+    "three": "0.160.0",
+    "@capacitor/core": "^7.4.3",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/ios": "^7.4.3"
+  },
+  "build": {
+    "appId": "com.tacticalstrike.online",
+    "productName": "Tactical Strike Online",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron-main.cjs",
+      "server.js",
+      "public/**/*",
+      "package.json",
+      "node_modules/**/*",
+      ".env.example",
+      "capacitor.config.json"
+    ],
+    "extraMetadata": {
+      "main": "electron-main.cjs"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Game"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.games"
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

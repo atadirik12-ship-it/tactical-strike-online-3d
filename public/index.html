@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Tactical Strike Online V19.0 — Gunsmith Layout Fix</title>
+  <link rel="stylesheet" href="style.css?v=19.0">
+  <!-- Map Three.js bare imports used internally by the official example loaders. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="game"></div>
+  <section id="authScreen" class="screen">
+    <div class="brand">TACTICAL STRIKE <span>ONLINE</span><small>V19.0 · GUNSMITH LAYOUT FIX</small></div>
+    <div class="menu-card auth-card">
+      <div class="eyebrow">OPERATÖR KİMLİĞİ</div>
+      <h1 id="authTitle">Hesabına giriş yap</h1>
+      <p>İlerlemeni ve donanımını hesabınla ilişkilendirmek için giriş yap veya hesap oluştur.</p>
+      <div class="eyebrow">OYUN MODU</div>
+      <button id="offlineStart" class="primary" type="button">📴 ÇEVRİMDIŞI OYNA (BOTLAR)</button>
+      <label>Online sunucu adresi<input id="onlineServerUrl" type="url" placeholder="https://sunucu-adresi.example"></label>
+      <form id="authForm">
+        <label>Kullanıcı adı<input id="authUsername" minlength="3" maxlength="16" autocomplete="username" required placeholder="Operative_01"></label>
+        <label>Şifre<input id="authPassword" type="password" minlength="4" maxlength="64" autocomplete="current-password" required placeholder="En az 4 karakter"></label>
+        <button id="authSubmit" class="primary" type="submit">GİRİŞ YAP</button>
+      </form>
+      <button id="authToggle" type="button">Hesabın yok mu? Hesap oluştur</button>
+      <div id="authMessage" role="status"></div>
+      <small class="security-note">Basit hesap sistemi: kullanıcı adı ve şifre yeterlidir.</small>
+    </div>
+  </section>
+  <section id="menu" class="screen hidden">
+    <div class="brand">TACTICAL STRIKE <span>ONLINE</span><small>V19.0 · GUNSMITH LAYOUT FIX</small></div>
+    <div class="menu-card">
+      <div class="eyebrow">OPERASYON MERKEZİ</div>
+      <div class="account-bar">Giriş yapıldı: <b id="accountName"></b> <button id="logoutBtn" type="button">ÇIKIŞ</button></div>
+      <div id="starterPackCard" class="starter-pack-card">🎁 Başlangıç paketi ve İlk Nesil ödülleri yükleniyor…</div>
+      <h1>Hazır mısın, asker?</h1>
+      <p>Yeni 3D oyun altyapısına hoş geldin.</p>
+      <label>Oyuncu adı<input id="playerName" maxlength="16" placeholder="Operative"></label>
+      <label>Oyun modu<select id="modeSelect"><option value="tdm">SERBEST ÇATIŞMA (NPC)</option><option value="bomb">BOMBA GÖREVİ</option></select></label>
+      <button id="playBtn" class="primary">OYUNA KATIL</button>
+      <button id="aiAssistantBtn" type="button">🤖 AI TAKTİK ASİSTANI</button>
+      <button id="gunsmithBtn">SİLAH ATÖLYESİ</button>
+      <div id="connection">Sunucuya bağlanılıyor...</div>
+    </div>
+    <div class="controls-hint">PC: WASD hareket · Fare: bakış · ESC: fareyi bırak</div>
+  </section>
+  <section id="gunsmith" class="screen hidden">
+    <button id="backBtn" class="back">← GERİ</button>
+    <div class="gunsmith-panel">
+      <div class="eyebrow">3D LOADOUT LAB</div>
+      <h1>SİLAH ATÖLYESİ</h1>
+      <p>Silahı fareyle sürükleyerek incele. Model 360° döner.</p>
+      <div class="weapon-stage"><div id="weaponPreview"></div><div class="stage-label">3D WEAPON PREVIEW</div></div>
+      <div class="weapon-select">
+        <button data-weapon="AK-47" class="selected">AK-47</button>
+        <button data-weapon="M4A1">M4A1</button>
+        <button data-weapon="AWP">AWP</button>
+        <button data-weapon="Minigun">MINIGUN</button>
+        <button data-weapon="Pump Shotgun">PUMP SHOTGUN</button>
+        <button data-weapon="MP5">MP5</button>
+        <button data-weapon="Desert Eagle">DESERT EAGLE</button>
+        <div class="weapon-pack-label">YENİ 3D SİLAH PAKETİ · 24 MODEL</div>
+        <button data-weapon="SCAR-H">SCAR-H</button>
+        <button data-weapon="MX4">MX4</button>
+        <button data-weapon="LE6920">LE6920</button>
+        <button data-weapon="Colt 1911">COLT 1911</button>
+        <button data-weapon="Model 629">MODEL 629</button>
+        <button data-weapon="SVD">SVD</button>
+        <button data-weapon="Galil SR">GALIL SR</button>
+        <button data-weapon="Glock 27">GLOCK 27</button>
+        <button data-weapon="HK53">HK53</button>
+        <button data-weapon="G36C">G36C</button>
+        <button data-weapon="MP7">MP7</button>
+        <button data-weapon="PSG-1">PSG-1</button>
+        <button data-weapon="M14">M14</button>
+        <button data-weapon="Mini Uzi">MINI UZI</button>
+        <button data-weapon="MP5A4">MP5A4</button>
+        <button data-weapon="MP5SD6">MP5SD6</button>
+        <button data-weapon="QBB-95">QBB-95</button>
+        <button data-weapon="QBZ97B">QBZ97B</button>
+        <button data-weapon="R870">R870</button>
+        <button data-weapon="Model 7">MODEL 7</button>
+        <button data-weapon="P226">P226</button>
+        <button data-weapon="SPAS-12">SPAS-12</button>
+        <button data-weapon="USP">USP</button>
+        <button data-weapon="Skorpion">SKORPION</button>
+      </div>
+      <div class="attachments">
+        <label><input type="checkbox" data-attachment="Red Dot"> Red Dot</label>
+        <label><input type="checkbox" data-attachment="Dikey tutamak"> Dikey tutamak</label>
+        <label><input type="checkbox" data-attachment="Susturucu"> Susturucu</label>
+        <label><input type="checkbox" data-attachment="Lazer"> Lazer</label>
+        <label><input type="checkbox" data-attachment="Geniş şarjör"> Geniş şarjör</label>
+        <label><input type="checkbox" id="goldFinish"> 🥇 LIMITED EDITION Golden AK-47</label>
+      </div>
+      <button id="saveLoadout" class="primary">DONANIMI KAYDET</button>
+      <div id="loadoutStatus"></div>
+    </div>
+  </section>
+  <div id="hud" class="hidden">
+    <div class="hud-top">TACTICAL STRIKE <span id="onlineCount">1 OPERATIVE</span></div>
+    <div class="crosshair">+</div>
+    <div id="modeHud" class="mode-hud">TAKIM ÇATIŞMASI</div>
+    <div id="objectiveHud" class="objective-hud">NPC hedeflerini etkisiz hale getir</div>
+    <div id="weaponHud" class="weapon-hud"><span id="weaponName">AK-47</span><b id="ammoCount">30 / 90</b><small id="grenadeCount">💣 3</small><small id="weaponHint">SOL TIK: ATEŞ · R: ŞARJÖR · G: BOMBA</small></div>
+    <div class="hud-bottom">WASD: Hareket · Sol tık: Ateş · R: Şarjör · 1-8: Silah · G: El bombası <span>ESC: Fareyi bırak</span></div>
+  </div>
+  <div id="mobileControls" class="hidden">
+    <div class="pad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div>
+    <button id="lookHint">SAĞ TARAFI SÜRÜKLE<br>BAKIŞ</button>
+    <div class="mobile-combat"><button id="mobileFire">ATEŞ</button><button id="mobileReload">ŞARJÖR</button><button id="mobileGrenade">💣</button><button id="mobileUse">E / KULLAN</button></div>
+  </div>
+  <aside id="voicePanel" class="voice-panel hidden" aria-label="Sesli sohbet">
+    <div class="voice-title">🎙 TAKTİM SESLİ SOHBET</div>
+    <div id="voiceStatus" class="voice-status">Mikrofon kapalı</div>
+    <div class="voice-actions">
+      <button id="voiceJoin" type="button">🎤 Sese Katıl</button>
+      <button id="voiceMute" type="button" disabled>🔇 Mikrofonu Kapat</button>
+      <button id="voiceLeave" type="button" disabled>Çık</button>
+    </div>
+    <label class="voice-volume">Ses <input id="voiceVolume" type="range" min="0" max="1" step="0.05" value="1"></label>
+    <div id="voicePeers" class="voice-peers">Henüz sesli sohbette kimse yok.</div>
+  </aside>
+  <aside id="aiAssistant" class="ai-assistant hidden">
+    <div class="ai-head"><b>🤖 AI TAKTİK ASİSTANI</b><button id="aiClose" type="button" aria-label="Kapat">×</button></div>
+    <p id="aiReply">Merhaba operatör. Modunu ve silahını seç; sana taktik öneriler sunayım.</p>
+    <div class="ai-actions"><button data-ai="weapon">Silah önerisi</button><button data-ai="mode">Oyun modu</button><button data-ai="aim">Nişan tavsiyesi</button><button data-ai="npc">NPC taktiği</button></div>
+    <small>Çevrimdışı oyun asistanı · Harici AI servisine veri göndermez.</small>
+  </aside>
+  <div id="voiceAudio" class="voice-audio" aria-live="polite"></div>
+  <script src="socket.io-client.min.js"></script>
+  <script src="ai-assistant.js" defer></script>
+  <script src="auth.js" defer></script>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

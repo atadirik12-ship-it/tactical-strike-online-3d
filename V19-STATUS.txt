@@ -1,0 +1,18 @@
+TACTICAL STRIKE ONLINE V19 - UNIVERSAL EDITION
+
+Bu kaynak paketi V18.2 ZIP'inden üretilmiştir. Var olan oyun kodu ve model dosyaları korunmuştur.
+
+Eklenenler:
+- V19 sürüm kimlikleri ve Universal Edition dokümantasyonu.
+- Çevrimdışı giriş seçeneği: hesap sunucusuna ihtiyaç duymadan NPC moduna geçiş.
+- Çevrimdışı oyuncu adı ve silah donanımı için localStorage kaydı.
+- Three.js, GLTF/FBX loader modülleri ve Socket.IO tarayıcı istemcisini yerel public dosyalarına kopyalayan hazırlık betiği.
+- Capacitor yapılandırması ve Android/iOS proje açma komutları.
+- Windows/Linux/macOS derleme komutları.
+
+ÖNEMLİ TEST VE DERLEME NOTU:
+- Bu çalışma ortamında npm paketleri kurulmadı; internet erişimiyle npm install gerekir.
+- APK/IPA/EXE/DMG/AppImage bu ZIP içinde derlenmiş değildir.
+- Android APK için Android Studio/SDK/JDK, iOS için macOS + Xcode gerekir.
+- Online multiplayer sunucu adresi giriş ekranında ayarlanabilir. Harici sunucunun mevcut API, Socket.IO protokolü, oturum ve CORS ayarlarıyla uyumlu olması gerekir. Bu ZIP tek başına herkese açık online sunucu sağlamaz.
+- Gerçek cihaz/tarayıcı oyun testi yapılmadı. JavaScript sözdizimi kontrolü yapıldı.
